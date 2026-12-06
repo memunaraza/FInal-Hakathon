@@ -1,14 +1,21 @@
-// Example of a role-protected route. Copy this pattern for your feature routes.
 const router = require("express").Router();
-const User = require("../models/User");
+const { z } = require("zod");
+const { validate, validId } = require("../middleware/validate");
 const { protect, restrictTo } = require("../middleware/auth");
+const c = require("../controllers/adminController");
 
-router.get("/users", protect, restrictTo("admin"), async (req, res, next) => {
-  try {
-    res.json({ users: await User.find().select("name email role createdAt") });
-  } catch (e) {
-    next(e);
-  }
-});
+const rejectSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+
+// every admin route: logged in AND role = admin
+router.use(protect, restrictTo("admin"));
+
+router.get("/stats", c.stats);
+router.get("/users", c.listUsers);
+router.get("/bookings", c.listBookings);
+router.get("/bookings/export.csv", c.exportBookings);
+
+router.get("/providers", c.listProviders);
+router.patch("/providers/:id/verify", validId(), c.verifyProvider);
+router.patch("/providers/:id/reject", validId(), validate(rejectSchema), c.rejectProvider);
 
 module.exports = router;

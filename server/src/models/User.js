@@ -1,12 +1,15 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const { ROLES } = require("../config/constants");
 
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 8, select: false },
-    role: { type: String, enum: ["user", "admin"], default: "user" },
+    role: { type: String, enum: ROLES, default: "customer", index: true },
+    // Simulated Sahulat Wallet, whole PKR. Only changed with atomic $inc (see paymentController)
+    walletBalance: { type: Number, default: 0, min: 0 },
     refreshTokenHash: { type: String, select: false },
   },
   { timestamps: true }

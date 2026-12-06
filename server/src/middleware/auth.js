@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// Checks "Authorization: Bearer <accessToken>"
+// 1) Authentication: valid access token -> req.user (loaded fresh from the DB, so a deleted user is locked out)
 exports.protect = async (req, res, next) => {
   try {
     const header = req.headers.authorization || "";
@@ -19,10 +19,11 @@ exports.protect = async (req, res, next) => {
   }
 };
 
-// Usage: restrictTo("admin")
-exports.restrictTo = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user.role)) {
-    return res.status(403).json({ message: "Forbidden" });
-  }
-  next();
-};
+// 2) Role check: restrictTo("admin"), restrictTo("customer", "admin")
+// 3) Ownership checks live in the controllers (canAccess in bookingController), because they need the document.
+exports.restrictTo =
+  (...roles) =>
+  (req, res, next) => {
+    if (!roles.includes(req.user.role)) return res.status(403).json({ message: "Forbidden" });
+    next();
+  };

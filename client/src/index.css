@@ -2,14 +2,71 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-slate-50 text-slate-800;
+@layer base {
+  html {
+    font-family: "Inter", system-ui, sans-serif;
+    background-color: #F4F3EB;
+    color: #171917;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Space Grotesk", sans-serif;
+    letter-spacing: -0.025em;
+  }
 }
 
-.input {
-  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200;
+@layer components {
+  .citrus-card {
+    @apply bg-[#FFFFFF] border border-[#DADDD3] transition-colors;
+  }
+
+  .citrus-card-dark {
+    @apply bg-[#171917] text-[#F4F3EB] border border-[#30352F];
+  }
+
+  .citrus-input {
+    @apply w-full border border-[#DADDD3] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#171917] placeholder:text-[#9A9E96] outline-none transition focus:border-[#171917] focus:ring-1 focus:ring-[#171917];
+  }
+
+  .citrus-label {
+    @apply block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#30352F] mb-1.5;
+  }
+
+  .btn-lime {
+    @apply inline-flex items-center justify-center gap-2 bg-[#D5FF36] text-[#171917] border border-[#171917] px-5 py-2.5 font-display text-sm font-semibold uppercase tracking-wider transition hover:bg-[#c8f520] active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 bg-[#171917] text-[#F4F3EB] border border-[#171917] px-5 py-2.5 font-display text-sm font-semibold uppercase tracking-wider transition hover:bg-[#30352F] active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 bg-transparent text-[#171917] border border-[#171917] px-5 py-2.5 font-display text-sm font-semibold uppercase tracking-wider transition hover:bg-[#171917] hover:text-[#F4F3EB] active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 text-[#30352F] px-3 py-2 text-xs font-semibold uppercase tracking-wider transition hover:bg-[#DADDD3]/40 disabled:opacity-50;
+  }
+
+  .section-kicker {
+    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#30352F];
+  }
 }
 
-.btn {
-  @apply inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-60;
+/* Print styles for Booking Receipt */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #171917 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-full {
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #171917 !important;
+  }
 }
