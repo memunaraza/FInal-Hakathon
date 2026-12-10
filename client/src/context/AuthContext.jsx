@@ -1,33 +1,20 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import api, { setAccessToken } from "../services/api";
-import { authAPI } from "../services/endpoints";
-import { disconnectSocket } from "../services/socket";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import api, { setAccessToken } from "../lib/api";
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [tokenVersion, setTokenVersion] = useState(0);
+  const [loading, setLoading] = useState(true); // true while the session is restored on page load
 
   const applySession = useCallback((data) => {
     setAccessToken(data.accessToken);
     setUser(data.user);
-    setTokenVersion((v) => v + 1);
+    return data.user;
   }, []);
 
-  const refreshUser = useCallback(async () => {
-    try {
-      const { data } = await authAPI.me();
-      setUser(data.user);
-      return data.user;
-    } catch {
-      return null;
-    }
-  }, []);
-
-  // Restore session on boot via httpOnly refresh cookie
+  // On page load: try to restore the session with the refresh cookie
   useEffect(() => {
     api
       .post("/auth/refresh")
@@ -36,61 +23,39 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [applySession]);
 
-  // Listen for forced logout (expired refresh token)
+  // If a token refresh fails anywhere in the app, log out locally
   useEffect(() => {
-    const onLogout = () => {
-      disconnectSocket();
-      setAccessToken(null);
-      setUser(null);
-    };
+    const onLogout = () => setUser(null);
     window.addEventListener("auth:logout", onLogout);
     return () => window.removeEventListener("auth:logout", onLogout);
   }, []);
 
   const login = async (email, password) => {
-    const { data } = await authAPI.login({ email, password });
-    applySession(data);
-    return data.user;
+    const { data } = await api.post("/auth/login", { email, password });
+    return applySession(data);
   };
 
-  const signup = async ({ name, email, password, role = "customer", inviteCode }) => {
-    const payload = { name, email, password, role };
-    if (role === "admin" && inviteCode) {
-      payload.inviteCode = inviteCode;
-    }
-    const { data } = await authAPI.signup(payload);
-    applySession(data);
-    return data.user;
+  const signup = async (payload) => {
+    const { data } = await api.post("/auth/signup", payload);
+    return applySession(data);
   };
 
   const logout = async () => {
     try {
-      await authAPI.logout();
+      await api.post("/auth/logout");
     } finally {
-      disconnectSocket();
       setAccessToken(null);
       setUser(null);
     }
   };
 
-  const updateWalletBalance = useCallback((balance) => {
-    setUser((prev) => (prev ? { ...prev, walletBalance: balance } : prev));
+  // e.g. after paying or topping up, to refresh the wallet balance
+  const refreshUser = useCallback(async () => {
+    const { data } = await api.get("/auth/me");
+    setUser(data.user);
   }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        tokenVersion,
-        login,
-        signup,
-        logout,
-        refreshUser,
-        updateWalletBalance,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>{children}</AuthContext.Provider>
   );
 }

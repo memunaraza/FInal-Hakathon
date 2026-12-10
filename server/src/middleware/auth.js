@@ -3,19 +3,25 @@ const User = require("../models/User");
 
 // 1) Authentication: valid access token -> req.user (loaded fresh from the DB, so a deleted user is locked out)
 exports.protect = async (req, res, next) => {
-  try {
-    const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-    if (!token) return res.status(401).json({ message: "Not authenticated" });
+  let payload;
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ message: "Not authenticated" });
 
-    const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
-    const user = await User.findById(payload.id);
+  try {
+    payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+  } catch {
+    return res.status(401).json({ message: "Invalid or expired token" });
+  }
+
+  try {
+    const user = await User.findById(payload.id).select("+walletBalance");
     if (!user) return res.status(401).json({ message: "User no longer exists" });
 
     req.user = user;
-    next();
-  } catch {
-    res.status(401).json({ message: "Invalid or expired token" });
+    return next();
+  } catch (error) {
+    return next(error);
   }
 };
 

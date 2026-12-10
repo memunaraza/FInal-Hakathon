@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const Wallet = require("../models/Wallet");
 
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
@@ -13,16 +14,16 @@ const cookieOpts = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
-const publicUser = (u) => ({
-  id: u._id,
-  name: u.name,
-  email: u.email,
-  role: u.role,
-  ...(u.role === "customer" ? { walletBalance: u.walletBalance } : {}),
-});
+const publicUser = async (u) => {
+  const result = { id: u._id, name: u.name, email: u.email, role: u.role };
+  if (u.role === "customer") {
+    const wallet = await Wallet.getOrCreateForUser(u);
+    result.walletBalance = wallet.balance;
+  }
+  return result;
+};
 
 // New access + refresh token; only the HASH of the refresh token is stored in the DB
 async function issueTokens(user, res) {
@@ -30,7 +31,7 @@ async function issueTokens(user, res) {
   const refreshToken = signRefresh(user._id);
   user.refreshTokenHash = sha256(refreshToken);
   await user.save({ validateBeforeSave: false });
-  res.cookie("refreshToken", refreshToken, cookieOpts);
+  res.cookie("refreshToken", refreshToken, { ...cookieOpts, maxAge: 7 * 24 * 60 * 60 * 1000 });
   return accessToken;
 }
 

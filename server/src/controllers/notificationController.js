@@ -1,6 +1,5 @@
 const Notification = require("../models/Notification");
 const { paginate } = require("../utils/queryFeatures");
-const { emitToUser } = require("../sockets");
 
 const unreadOf = (userId) => Notification.countDocuments({ user: userId, read: false });
 
@@ -20,7 +19,6 @@ exports.markRead = async (req, res, next) => {
     const n = await Notification.findOneAndUpdate({ _id: req.params.id, user: req.user._id }, { $set: { read: true } }, { new: true });
     if (!n) return res.status(404).json({ message: "Notification not found" });
     const unreadCount = await unreadOf(req.user._id);
-    emitToUser(req.user._id, "notification:unread", { unreadCount }); // keeps other open tabs in sync
     res.json({ notification: n, unreadCount });
   } catch (e) {
     next(e);
@@ -31,7 +29,6 @@ exports.markRead = async (req, res, next) => {
 exports.markAllRead = async (req, res, next) => {
   try {
     await Notification.updateMany({ user: req.user._id, read: false }, { $set: { read: true } });
-    emitToUser(req.user._id, "notification:unread", { unreadCount: 0 });
     res.json({ unreadCount: 0 });
   } catch (e) {
     next(e);

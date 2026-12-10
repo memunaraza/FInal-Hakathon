@@ -1,158 +1,91 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import { MotionConfig } from "framer-motion";
-import { useAuth } from "./context/AuthContext";
-import { ROLE_HOME_PATH } from "./utils/constants";
-import ProtectedRoute from "./components/common/ProtectedRoute";
-import ToastStack from "./components/common/ToastStack";
-import PublicLayout from "./layouts/PublicLayout";
-import { CustomerShell, ProviderShell, AdminShell } from "./routes/RoleShells";
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Track from "./pages/Track";
+import NotFound from "./pages/NotFound";
+import Notifications from "./pages/Notifications";
+import BookingDetail from "./pages/BookingDetail";
+import Services from "./pages/customer/Services";
+import Bookings from "./pages/customer/Bookings";
+import Wallet from "./pages/customer/Wallet";
+import Receipt from "./pages/customer/Receipt";
+import Payments from "./pages/customer/Payments";
+import CustomerProfile from "./pages/customer/Profile";
+import Reviews from "./pages/customer/Reviews";
+import ServiceDetails from "./pages/ServiceDetails";
+import ProviderDetails from "./pages/ProviderDetails";
+import RoleDashboard from "./pages/RoleDashboard";
+import Jobs from "./pages/provider/Jobs";
+import ProviderProfile from "./pages/provider/Profile";
+import ProviderDashboard from "./pages/provider/Dashboard";
+import AdminBookings from "./pages/admin/Bookings";
+import AdminPayments from "./pages/admin/Payments";
+import AdminProviders from "./pages/admin/Providers";
+import AdminUsers from "./pages/admin/Users";
+import ServicesAdmin from "./pages/admin/ServicesAdmin";
+import { Loading } from "./components/ui";
 
-// Public & Auth
-import HomePage from "./pages/public/HomePage";
-import ExplorePage from "./pages/public/ExplorePage";
-import ProviderDetailPage from "./pages/public/ProviderDetailPage";
-import TrackOrderPage from "./pages/public/TrackOrderPage";
-import LoginPage from "./pages/auth/LoginPage";
-import SignupPage from "./pages/auth/SignupPage";
-import CreateBookingPage from "./pages/booking/CreateBookingPage";
-
-// Customer
-import CustomerOverviewPage from "./pages/customer/CustomerOverviewPage";
-import CustomerBookingsPage from "./pages/customer/CustomerBookingsPage";
-import CustomerBookingDetailPage from "./pages/customer/CustomerBookingDetailPage";
-import CustomerWalletPage from "./pages/customer/CustomerWalletPage";
-import CustomerReviewsPage from "./pages/customer/CustomerReviewsPage";
-import BookingReceiptPage from "./pages/customer/BookingReceiptPage";
-
-// Provider
-import ProviderOverviewPage from "./pages/provider/ProviderOverviewPage";
-import ProviderIncomingJobsPage from "./pages/provider/ProviderIncomingJobsPage";
-import ProviderJobsPage from "./pages/provider/ProviderJobsPage";
-import ProviderJobDetailPage from "./pages/provider/ProviderJobDetailPage";
-import ProviderVerificationPage from "./pages/provider/ProviderVerificationPage";
-import ProviderEarningsPage from "./pages/provider/ProviderEarningsPage";
-
-// Admin
-import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
-import AdminVerificationPage from "./pages/admin/AdminVerificationPage";
-import AdminUsersPage from "./pages/admin/AdminUsersPage";
-import AdminProvidersPage from "./pages/admin/AdminProvidersPage";
-import AdminBookingsPage from "./pages/admin/AdminBookingsPage";
-import AdminBookingDetailPage from "./pages/admin/AdminBookingDetailPage";
-import AdminServicesPage from "./pages/admin/AdminServicesPage";
-import AdminAnalyticsPage from "./pages/admin/AdminAnalyticsPage";
-
-// Shared
-import NotificationsPage from "./pages/common/NotificationsPage";
-
-function RoleRedirect() {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={ROLE_HOME_PATH[user.role] || "/"} replace />;
-}
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <Routes>
-        {/* Public Website */}
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/explore" element={<ExplorePage />} />
-          <Route
-            path="/providers/:id"
-            element={
-              <ProtectedRoute>
-                <ProviderDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/track" element={<TrackOrderPage />} />
-          <Route path="/track/:trackingNumber" element={<TrackOrderPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route
-            path="/book"
-            element={
-              <ProtectedRoute roles={["customer"]}>
-                <CreateBookingPage />
-              </ProtectedRoute>
-            }
-          />
+    <Suspense fallback={<Loading text="Opening workspace…" />}>
+    <Routes>
+      <Route element={<Layout />}>
+        {/* public */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/track" element={<Track />} />
+        <Route path="/track/:trackingNumber" element={<Track />} />
+
+        {/* any logged-in user (the API decides what each role may see) */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/bookings/:id" element={<BookingDetail />} />
+          <Route path="/bookings/:id/receipt" element={<Receipt />} />
         </Route>
 
-        {/* Legacy /dashboard redirect */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <RoleRedirect />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Customer Workspace */}
-        <Route
-          path="/customer"
-          element={
-            <ProtectedRoute roles={["customer"]}>
-              <CustomerShell />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<CustomerOverviewPage />} />
-          <Route path="bookings" element={<CustomerBookingsPage />} />
-          <Route path="bookings/:id" element={<CustomerBookingDetailPage />} />
-          <Route path="bookings/:id/receipt" element={<BookingReceiptPage backBasePath="/customer/bookings" />} />
-          <Route path="wallet" element={<CustomerWalletPage />} />
-          <Route path="reviews" element={<CustomerReviewsPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
+        <Route element={<ProtectedRoute roles={["customer", "provider"]} />}>
+          <Route path="/dashboard" element={<RoleDashboard />} />
         </Route>
 
-        {/* Provider Workspace */}
-        <Route
-          path="/provider"
-          element={
-            <ProtectedRoute roles={["provider"]}>
-              <ProviderShell />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<ProviderOverviewPage />} />
-          <Route path="incoming" element={<ProviderIncomingJobsPage />} />
-          <Route path="jobs" element={<ProviderJobsPage />} />
-          <Route path="jobs/:id" element={<ProviderJobDetailPage />} />
-          <Route path="jobs/:id/receipt" element={<BookingReceiptPage backBasePath="/provider/jobs" />} />
-          <Route path="verification" element={<ProviderVerificationPage />} />
-          <Route path="earnings" element={<ProviderEarningsPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
+        {/* customer */}
+        <Route element={<ProtectedRoute roles={["customer"]} />}>
+          <Route path="/services" element={<Services />} />
+          <Route path="/services/:id" element={<ServiceDetails />} />
+          <Route path="/providers/:id" element={<ProviderDetails />} />
+          <Route path="/bookings" element={<Bookings />} />
+          <Route path="/wallet" element={<Wallet />} />
+          <Route path="/payments" element={<Payments />} />
+          <Route path="/reviews" element={<Reviews />} />
+          <Route path="/profile" element={<CustomerProfile />} />
         </Route>
 
-        {/* Admin Command Center */}
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute roles={["admin"]}>
-              <AdminShell />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<AdminOverviewPage />} />
-          <Route path="verification" element={<AdminVerificationPage />} />
-          <Route path="customers" element={<AdminUsersPage defaultRole="customer" title="Customers & Users" />} />
-          <Route path="providers" element={<AdminProvidersPage />} />
-          <Route path="bookings" element={<AdminBookingsPage />} />
-          <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
-          <Route path="bookings/:id/receipt" element={<BookingReceiptPage backBasePath="/admin/bookings" />} />
-          <Route path="categories" element={<AdminServicesPage />} />
-          <Route path="analytics" element={<AdminAnalyticsPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
+        {/* provider */}
+        <Route element={<ProtectedRoute roles={["provider"]} />}>
+          <Route path="/provider/dashboard" element={<ProviderDashboard />} />
+          <Route path="/provider/jobs" element={<Jobs />} />
+          <Route path="/provider/profile" element={<ProviderProfile />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        {/* admin */}
+        <Route element={<ProtectedRoute roles={["admin"]} />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/bookings" element={<AdminBookings />} />
+          <Route path="/admin/payments" element={<AdminPayments />} />
+          <Route path="/admin/providers" element={<AdminProviders />} />
+          <Route path="/admin/services" element={<ServicesAdmin />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+        </Route>
 
-      <ToastStack />
-    </MotionConfig>
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+    </Suspense>
   );
 }

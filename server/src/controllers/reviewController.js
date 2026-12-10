@@ -29,7 +29,7 @@ exports.create = async (req, res, next) => {
     notify(booking.provider, {
       type: "provider_review", title: "New review",
       message: `You got ${review.rating}/5 for ${booking.trackingNumber}`, booking: booking._id,
-    }).catch(() => {});
+    }).catch((e) => console.error("Review notification could not be saved:", e.message));
 
     res.status(201).json({ review });
   } catch (e) {

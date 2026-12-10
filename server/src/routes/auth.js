@@ -7,12 +7,12 @@ const c = require("../controllers/authController");
 
 const signupSchema = z.object({
   name: z.string().trim().min(2).max(60),
-  email: z.string().trim().email(),
+  email: z.string().trim().email().transform((email) => email.toLowerCase()),
   password: z.string().min(8).max(100),
   role: z.enum(["customer", "provider", "admin"]).default("customer"),
   inviteCode: z.string().max(100).optional(),
 });
-const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1) });
+const loginSchema = z.object({ email: z.string().trim().email().transform((email) => email.toLowerCase()), password: z.string().min(1) });
 
 router.post("/signup", authLimiter, validate(signupSchema), c.signup);
 router.post("/login", authLimiter, validate(loginSchema), c.login);

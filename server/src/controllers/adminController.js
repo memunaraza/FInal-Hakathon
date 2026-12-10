@@ -43,7 +43,7 @@ async function review(req, res, next, decision) {
       type: "provider_review_result",
       title: decision === "verified" ? "You are verified" : "Application rejected",
       message: decision === "verified" ? "Your provider account is verified. You can now accept jobs." : `Reason: ${profile.rejectionReason}`,
-    }).catch(() => {});
+    }).catch((e) => console.error("Provider review notification could not be saved:", e.message));
 
     res.json({ profile: serializeProfile(profile, { includeDocuments: true }) });
   } catch (e) {
@@ -130,12 +130,14 @@ exports.stats = async (req, res, next) => {
     const match = dateRangeFilter(req.query);
     const paid = { $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$price", 0] };
 
-    const [byStatus, byCategory, byArea, payments, users, pendingProviders, totalBookings] = await Promise.all([
+    const [byStatus, byCategory, byArea, payments, users, totalCustomers, totalProviders, pendingProviders, totalBookings] = await Promise.all([
       Booking.aggregate([{ $match: match }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
       Booking.aggregate([{ $match: match }, { $group: { _id: "$category", count: { $sum: 1 }, revenue: { $sum: paid } } }, { $sort: { count: -1 } }]),
       Booking.aggregate([{ $match: match }, { $group: { _id: "$area", count: { $sum: 1 }, revenue: { $sum: paid } } }, { $sort: { count: -1 } }, { $limit: 20 }]),
       Payment.aggregate([{ $match: match }, { $group: { _id: "$status", total: { $sum: "$amount" }, count: { $sum: 1 } } }]),
       User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      User.countDocuments({ role: "customer" }),
+      User.countDocuments({ role: "provider" }),
       ProviderProfile.countDocuments({ status: "pending" }),
       Booking.countDocuments(match),
     ]);
@@ -154,6 +156,8 @@ exports.stats = async (req, res, next) => {
         payments: money("paid").count,
       },
       usersByRole: Object.fromEntries(users.map((x) => [x._id, x.count])),
+      totalCustomers,
+      totalProviders,
       pendingProviderApplications: pendingProviders,
     });
   } catch (e) {

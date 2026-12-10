@@ -11,7 +11,12 @@ exports.validate =
         errors: result.error.issues.map((i) => ({ field: i.path.join("."), message: i.message })),
       });
     }
-    req[source] = result.data;
+    Object.defineProperty(req, source, {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: result.data,
+    });
     next();
   };
 

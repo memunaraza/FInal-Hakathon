@@ -3,15 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SAHULAT — Everyday Help. Reimagined.</title>
+    <meta name="theme-color" content="#080D0D" />
+    <meta name="description" content="Everyday help. One smarter place. Book trusted home and health services with Sahulat." />
+    <title>Sahulat — Everyday Help. One Smarter Place.</title>
+    <link rel="icon" type="image/png" href="/brand/sahulat-symbol.png" />
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("sahulat-theme") === "light" ? "light" : "dark";
+        const language = localStorage.getItem("sahulat-language") === "ur" ? "ur" : "en";
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === "ur" ? "rtl" : "ltr";
+      } catch {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;1,400;1,500&family=Noto+Nastaliq+Urdu:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F4F3EB] text-[#171917] antialiased selection:bg-[#D5FF36] selection:text-[#171917]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

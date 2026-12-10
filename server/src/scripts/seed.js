@@ -2,6 +2,7 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const Wallet = require("../models/Wallet");
 const ProviderProfile = require("../models/ProviderProfile");
 const Service = require("../models/Service");
 
@@ -15,11 +16,16 @@ const PASSWORD = "Password123!"; // synthetic demo password for seeded accounts 
   await mongoose.connect(process.env.MONGO_URI);
 
   // native deleteMany on purpose: it skips the mongoose "append-only" hooks of StatusHistory
-  for (const m of Object.values(mongoose.models)) await m.collection.deleteMany({});
+  const collections = await mongoose.connection.db.listCollections().toArray();
+  for (const { name } of collections) await mongoose.connection.db.collection(name).deleteMany({});
 
   const admin = await User.create({ name: "Sahulat Admin", email: "admin@sahulat.test", password: PASSWORD, role: "admin" });
   const c1 = await User.create({ name: "Ayesha Khan", email: "customer1@sahulat.test", password: PASSWORD, role: "customer", walletBalance: 10000 });
   const c2 = await User.create({ name: "Bilal Ahmed", email: "customer2@sahulat.test", password: PASSWORD, role: "customer", walletBalance: 2000 });
+  await Wallet.create([
+    { user: c1._id, balance: 10000 },
+    { user: c2._id, balance: 2000 },
+  ]);
   const p1 = await User.create({ name: "Usman Electrician", email: "provider1@sahulat.test", password: PASSWORD, role: "provider" });
   const p2 = await User.create({ name: "Dr. Sana Malik", email: "provider2@sahulat.test", password: PASSWORD, role: "provider" });
   const p3 = await User.create({ name: "Kamran (pending)", email: "provider3@sahulat.test", password: PASSWORD, role: "provider" });

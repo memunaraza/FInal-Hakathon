@@ -10,7 +10,15 @@ const app = express();
 
 app.set("trust proxy", 1);
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_URL, credentials: true, exposedHeaders: ["Idempotent-Replay"] }));
+const allowedOrigins = (process.env.CLIENT_URL || "").split(",").map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    callback(Object.assign(new Error("Origin is not allowed by CORS"), { status: 403 }));
+  },
+  credentials: true,
+  exposedHeaders: ["Idempotent-Replay"],
+}));
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 app.use(mongoSanitize()); // blocks NoSQL injection such as { "$gt": "" }

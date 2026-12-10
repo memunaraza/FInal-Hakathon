@@ -2,71 +2,174 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: 8 13 13;
+  --color-surface: 17 26 25;
+  --color-card: 23 34 32;
+  --color-ink: 245 247 244;
+  --color-muted: 165 177 170;
+  --color-line: 46 61 55;
+  --color-accent: 163 240 68;
+  --color-accent-strong: 163 240 68;
+  --color-accent-soft: 34 55 31;
+  --color-danger-bg: 64 29 28;
+  --color-danger-ink: 255 170 160;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: 247 248 243;
+  --color-surface: 255 255 255;
+  --color-card: 255 255 255;
+  --color-ink: 20 27 23;
+  --color-muted: 104 115 108;
+  --color-line: 222 228 219;
+  --color-accent: 117 201 47;
+  --color-accent-strong: 69 132 34;
+  --color-accent-soft: 233 244 222;
+  --color-danger-bg: 254 242 242;
+  --color-danger-ink: 185 28 28;
+}
+
 @layer base {
   html {
-    font-family: "Inter", system-ui, sans-serif;
-    background-color: #F4F3EB;
-    color: #171917;
     scroll-behavior: smooth;
+    background: rgb(var(--color-bg));
   }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: "Space Grotesk", sans-serif;
-    letter-spacing: -0.025em;
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    min-width: 320px;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+  :root[lang="ur"] body {
+    font-family: "Noto Nastaliq Urdu", "Manrope", system-ui, sans-serif;
+  }
+  ::selection {
+    background: rgb(var(--color-accent) / 0.3);
   }
 }
 
 @layer components {
-  .citrus-card {
-    @apply bg-[#FFFFFF] border border-[#DADDD3] transition-colors;
+  .card {
+    @apply rounded-2xl border border-line bg-card p-5 shadow-sm;
   }
-
-  .citrus-card-dark {
-    @apply bg-[#171917] text-[#F4F3EB] border border-[#30352F];
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition disabled:cursor-not-allowed disabled:opacity-50;
   }
-
-  .citrus-input {
-    @apply w-full border border-[#DADDD3] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#171917] placeholder:text-[#9A9E96] outline-none transition focus:border-[#171917] focus:ring-1 focus:ring-[#171917];
-  }
-
-  .citrus-label {
-    @apply block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#30352F] mb-1.5;
-  }
-
-  .btn-lime {
-    @apply inline-flex items-center justify-center gap-2 bg-[#D5FF36] text-[#171917] border border-[#171917] px-5 py-2.5 font-display text-sm font-semibold uppercase tracking-wider transition hover:bg-[#c8f520] active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none;
-  }
-
   .btn-dark {
-    @apply inline-flex items-center justify-center gap-2 bg-[#171917] text-[#F4F3EB] border border-[#171917] px-5 py-2.5 font-display text-sm font-semibold uppercase tracking-wider transition hover:bg-[#30352F] active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none;
+    @apply bg-sage text-[#11170c] hover:bg-sage-dark hover:text-white;
   }
-
-  .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 bg-transparent text-[#171917] border border-[#171917] px-5 py-2.5 font-display text-sm font-semibold uppercase tracking-wider transition hover:bg-[#171917] hover:text-[#F4F3EB] active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none;
+  .btn-sage {
+    @apply bg-sage text-[#11170c] hover:bg-sage-dark hover:text-white;
   }
-
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 text-[#30352F] px-3 py-2 text-xs font-semibold uppercase tracking-wider transition hover:bg-[#DADDD3]/40 disabled:opacity-50;
+  .btn-light {
+    @apply border border-line bg-paper text-ink hover:bg-card;
   }
-
-  .section-kicker {
-    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#30352F];
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink/40 focus:border-sage focus:ring-2 focus:ring-sage/30;
+  }
+  .label {
+    @apply mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink/60;
+  }
+  .eyebrow {
+    @apply text-[10px] font-semibold uppercase tracking-[0.2em] text-ink/50;
+  }
+  .surface-glass {
+    background: rgb(var(--color-surface) / 0.86);
+    backdrop-filter: blur(18px);
+  }
+  .toast-success {
+    border-color: rgb(var(--color-accent-strong) / 0.4);
+    background-color: rgb(var(--color-accent-soft));
+    color: rgb(var(--color-ink));
+  }
+  .toast-error {
+    border-color: rgb(var(--color-danger-ink) / 0.35);
+    background-color: rgb(var(--color-danger-bg));
+    color: rgb(var(--color-danger-ink));
+  }
+  .toast-info {
+    border-color: rgb(var(--color-line));
+    background-color: rgb(var(--color-surface));
+    color: rgb(var(--color-ink));
+  }
+  .icon-button {
+    @apply inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-2 text-ink/70 transition hover:bg-card hover:text-ink;
+  }
+  .hero-image {
+    background:
+      linear-gradient(90deg, rgb(var(--color-bg) / 0.28), transparent 62%),
+      linear-gradient(0deg, rgb(var(--color-bg) / 0.5), transparent 42%),
+      url("https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=85") center 48% / cover;
+  }
+  .wallet-card {
+    background: linear-gradient(135deg, #111a19, #1d2b24);
+    color: #f5f7f4;
   }
 }
 
-/* Print styles for Booking Receipt */
-@media print {
-  body {
-    background: #ffffff !important;
-    color: #171917 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .print-only-full {
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: 1px solid #171917 !important;
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-white\/70,
+[data-theme="dark"] .bg-white\/80 {
+  background-color: rgb(var(--color-surface) / 0.88);
+}
+
+[data-theme="dark"] .hover\:bg-white:hover {
+  background-color: rgb(var(--color-card));
+}
+
+[data-theme="dark"] .bg-red-50 {
+  background-color: rgb(var(--color-danger-bg));
+}
+
+[data-theme="dark"] .text-red-700,
+[data-theme="dark"] .text-red-800 {
+  color: rgb(var(--color-danger-ink));
+}
+
+[data-theme="dark"] .bg-amber-50 { background-color: #352a17; }
+[data-theme="dark"] .text-amber-800 { color: #f4cd75; }
+[data-theme="dark"] .bg-sky-50 { background-color: #172d35; }
+[data-theme="dark"] .text-sky-800 { color: #8ed3ec; }
+[data-theme="dark"] .bg-indigo-50 { background-color: #24233e; }
+[data-theme="dark"] .text-indigo-800 { color: #b8b8ff; }
+[data-theme="dark"] .bg-violet-50 { background-color: #30243d; }
+[data-theme="dark"] .text-violet-800 { color: #d3b5f2; }
+[data-theme="dark"] .bg-emerald-50 { background-color: #183229; }
+[data-theme="dark"] .text-emerald-700,
+[data-theme="dark"] .text-emerald-800 { color: #8bdbad; }
+[data-theme="dark"] .text-red-600 { color: rgb(var(--color-danger-ink)); }
+[data-theme="dark"] .btn-dark:hover,
+[data-theme="dark"] .btn-sage:hover {
+  background-color: #8fd735;
+  color: #11170c;
+}
+
+.wallet-card .text-ink\/50,
+.wallet-card .text-ink\/60 {
+  color: rgb(245 247 244 / 0.6);
+}
+
+.hero-image {
+  background-color: rgb(var(--color-card));
+}
+
+:root[lang="ur"] body {
+  line-height: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

@@ -5,26 +5,23 @@ flowchart LR
   subgraph Client["React + Vite client"]
     UI["Pages: customer / provider / admin"]
     AX["Axios (access token in memory, refresh cookie)"]
-    SC["socket.io-client (auth: accessToken)"]
+    POLL["REST refresh polling"]
   end
 
-  subgraph Server["Node.js + Express (one HTTP server, one port)"]
+  subgraph Server["Node.js + Express REST API"]
     MW["Middleware: helmet, CORS, rate limit, sanitize, JWT protect, restrictTo(role), validate (zod)"]
     CT["Controllers: auth, providers, bookings, payments/wallet, notifications, admin, public"]
-    SV["services/notify: save notification + push over socket"]
-    IO["Socket.IO: JWT handshake, rooms user:id and admins"]
+    SV["services/notify: persist notifications"]
   end
 
   DB[("MongoDB / Mongoose")]
   CL[("Cloudinary (private 'authenticated' files)")]
 
   UI --> AX -->|REST /api| MW --> CT
+  UI -.->|periodic REST refresh| AX
   CT --> DB
   CT -->|provider documents| CL
   CT --> SV --> DB
-  SV --> IO
-  SC <-->|realtime events| IO
-  IO -.->|verify JWT, load user| DB
 ```
 
 ## Request path for a protected route
@@ -50,4 +47,8 @@ stateDiagram-v2
 (Status names: Requested, Accepted, On the way, In Progress, Completed, Cancelled.)
 
 ## Data model
-User, ProviderProfile (documents, status, rating sum/count), Service, Booking, StatusHistory (append-only), Payment (unique per booking, unique idempotency key per customer), WalletTransaction (ledger), Notification, Review, Counter (tracking numbers).
+User, ProviderProfile (documents, status, rating sum/count), Service, Booking, BookingCounter (tracking numbers), StatusHistory (append-only), Wallet (one per customer), WalletTransaction (ledger), Payment (unique per booking and idempotency key per customer), Notification, and Review.
+
+Wallet top-ups, payments, paid cancellations/refunds, booking status history, and associated payment state changes use MongoDB transactions. Use MongoDB Atlas or a replica set for those operations.
+
+Notifications and booking updates are delivered only through REST APIs and persisted in MongoDB. The client periodically refreshes relevant REST data; there are no WebSockets or real-time delivery guarantees.

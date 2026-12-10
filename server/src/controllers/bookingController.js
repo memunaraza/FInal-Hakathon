@@ -1,14 +1,14 @@
 const Booking = require("../models/Booking");
 const Service = require("../models/Service");
-const Counter = require("../models/Counter");
+const BookingCounter = require("../models/BookingCounter");
 const StatusHistory = require("../models/StatusHistory");
 const ProviderProfile = require("../models/ProviderProfile");
 const { STATUS, TRANSITIONS } = require("../config/constants");
 const { paginate } = require("../utils/queryFeatures");
-const { notify, notifyMany, broadcastBooking } = require("../services/notify");
-const { emitToUser } = require("../sockets");
+const { notify, notifyMany } = require("../services/notify");
 const { refundBooking } = require("./paymentController");
 const { canAccess } = require("./access");
+const { withMongoTransaction } = require("../utils/transactions");
 
 const parties = [
   { path: "customer", select: "name" },
@@ -19,47 +19,59 @@ const parties = [
 exports.create = async (req, res, next) => {
   try {
     const { serviceId, area, address, scheduledAt, notes } = req.body;
-    const service = await Service.findOne({ _id: serviceId, active: true });
-    if (!service) return res.status(404).json({ message: "Service not found" });
-
-    // Tracking number: atomic counter per year -> SH-2026-0001, SH-2026-0002 ...
     const year = new Date().getFullYear();
-    const counter = await Counter.findOneAndUpdate({ _id: `booking-${year}` }, { $inc: { seq: 1 } }, { new: true, upsert: true });
-    const trackingNumber = `SH-${year}-${String(counter.seq).padStart(4, "0")}`;
+    const { booking, providerIds } = await withMongoTransaction(async (session) => {
+      const service = await Service.findOne({
+        _id: serviceId,
+        active: true,
+        available: true,
+        $or: [{ areas: area }, { areas: { $size: 0 } }],
+      }).session(session);
+      if (!service) throw Object.assign(new Error("Service not found or unavailable in this area"), { status: 404 });
 
-    const booking = await Booking.create({
-      trackingNumber,
-      customer: req.user._id,
-      service: service._id,
-      serviceName: service.name,
-      category: service.category,
-      area,
-      address,
-      scheduledAt,
-      notes,
-      price: service.basePrice, // price always comes from the server
-    });
+      const counter = await BookingCounter.findOneAndUpdate(
+        { _id: `booking-${year}` },
+        { $inc: { seq: 1 } },
+        { new: true, upsert: true, session }
+      );
+      const trackingNumber = `SH-${year}-${String(counter.seq).padStart(4, "0")}`;
+      const [createdBooking] = await Booking.create([{
+        trackingNumber,
+        customer: req.user._id,
+        service: service._id,
+        serviceName: service.name,
+        category: service.category,
+        area,
+        address,
+        scheduledAt,
+        notes,
+        price: service.basePrice,
+      }], { session });
 
-    await StatusHistory.create({
-      booking: booking._id, from: null, to: STATUS.REQUESTED,
-      actor: req.user._id, actorRole: req.user.role, note: "Booking created",
+      await StatusHistory.create([{
+        booking: createdBooking._id,
+        from: null,
+        to: STATUS.REQUESTED,
+        actor: req.user._id,
+        actorRole: req.user.role,
+        note: "Booking created",
+      }], { session });
+
+      const profiles = await ProviderProfile.find({
+        status: "verified",
+        categories: createdBooking.category,
+        areas: createdBooking.area,
+      }).select("user").session(session);
+      return { booking: createdBooking, providerIds: profiles.map((profile) => profile.user) };
     });
 
     // New-job alert for verified providers who offer this category in this area
-    const profiles = await ProviderProfile.find({ status: "verified", categories: booking.category, areas: booking.area }).select("user");
-    const jobData = {
-      bookingId: booking._id, trackingNumber, serviceName: booking.serviceName,
-      area: booking.area, scheduledAt: booking.scheduledAt,
-    };
-    notifyMany(profiles.map((p) => p.user), {
+    notifyMany(providerIds, {
       type: "new_job",
       title: "New job available",
-      message: `${booking.serviceName} in ${booking.area} (${trackingNumber})`,
+      message: `${booking.serviceName} in ${booking.area} (${booking.trackingNumber})`,
       booking: booking._id,
-      event: "job:new",
-      data: jobData,
-    }).catch(() => {});
-    broadcastBooking(booking);
+    }).catch((e) => console.error("New booking notifications could not be saved:", e.message));
 
     res.status(201).json({ booking });
   } catch (e) {
@@ -139,47 +151,53 @@ exports.updateStatus = async (req, res, next) => {
     const { status: to, note } = req.body;
     const user = req.user;
 
-    const booking = await Booking.findById(req.params.id);
-    if (!booking) return res.status(404).json({ message: "Booking not found" });
+    const result = await withMongoTransaction(async (session) => {
+      const booking = await Booking.findById(req.params.id).session(session);
+      if (!booking) throw Object.assign(new Error("Booking not found"), { status: 404 });
 
-    // Ownership: a provider is not assigned yet when accepting, every other move needs access
-    if (to !== STATUS.ACCEPTED && !canAccess(user, booking)) return res.status(404).json({ message: "Booking not found" });
-
-    // Is this move allowed, and is this role allowed to make it?
-    const allowedRoles = TRANSITIONS[booking.status]?.[to];
-    if (!allowedRoles) return res.status(400).json({ message: `Cannot change status from "${booking.status}" to "${to}"` });
-    if (!allowedRoles.includes(user.role)) return res.status(403).json({ message: `A ${user.role} cannot set status "${to}"` });
-
-    let updated;
-    if (to === STATUS.ACCEPTED) {
-      const profile = await ProviderProfile.findOne({ user: user._id, status: "verified" });
-      if (!profile) return res.status(403).json({ message: "Only verified providers can accept jobs" });
-      if (!profile.categories.includes(booking.category) || !profile.areas.includes(booking.area)) {
-        return res.status(403).json({ message: "This job is outside your categories or areas" });
+      if (to !== STATUS.ACCEPTED && !canAccess(user, booking)) {
+        throw Object.assign(new Error("Booking not found"), { status: 404 });
       }
-      // Atomic claim: if two providers press Accept together, only one update matches
-      updated = await Booking.findOneAndUpdate(
-        { _id: booking._id, status: STATUS.REQUESTED, provider: null },
-        { $set: { status: to, provider: user._id } },
-        { new: true }
-      );
-      if (!updated) return res.status(409).json({ message: "This job is no longer available" });
-    } else {
-      // The filter includes the old status, so a parallel change makes this update match nothing
-      updated = await Booking.findOneAndUpdate({ _id: booking._id, status: booking.status }, { $set: { status: to } }, { new: true });
-      if (!updated) return res.status(409).json({ message: "Booking was changed by someone else, reload and try again" });
-    }
 
-    await StatusHistory.create({
-      booking: booking._id, from: booking.status, to,
-      actor: user._id, actorRole: user.role, note: note || "",
+      const allowedRoles = TRANSITIONS[booking.status]?.[to];
+      if (!allowedRoles) {
+        throw Object.assign(new Error(`Cannot change status from "${booking.status}" to "${to}"`), { status: 400 });
+      }
+      if (!allowedRoles.includes(user.role)) {
+        throw Object.assign(new Error(`A ${user.role} cannot set status "${to}"`), { status: 403 });
+      }
+
+      const filter = { _id: booking._id, status: booking.status };
+      const update = { $set: { status: to } };
+      if (to === STATUS.ACCEPTED) {
+        const profile = await ProviderProfile.findOne({ user: user._id, status: "verified" }).session(session);
+        if (!profile) throw Object.assign(new Error("Only verified providers can accept jobs"), { status: 403 });
+        if (!profile.categories.includes(booking.category) || !profile.areas.includes(booking.area)) {
+          throw Object.assign(new Error("This job is outside your categories or areas"), { status: 403 });
+        }
+        filter.provider = null;
+        update.$set.provider = user._id;
+      }
+
+      const updated = await Booking.findOneAndUpdate(filter, update, { new: true, session });
+      if (!updated) {
+        const message = to === STATUS.ACCEPTED
+          ? "This job is no longer available"
+          : "Booking was changed by someone else, reload and try again";
+        throw Object.assign(new Error(message), { status: 409 });
+      }
+
+      await StatusHistory.create([{
+        booking: booking._id,
+        from: booking.status,
+        to,
+        actor: user._id,
+        actorRole: user.role,
+        note: note || "",
+      }], { session });
+      if (to === STATUS.CANCELLED) await refundBooking(updated, session);
+      return Booking.findById(updated._id).session(session);
     });
-
-    let result = updated;
-    if (to === STATUS.CANCELLED) {
-      await refundBooking(updated);
-      result = await Booking.findById(updated._id);
-    }
 
     // Tell everyone involved except the person who did it
     const recipients = [result.customer, result.provider].filter((id) => id && String(id) !== String(user._id));
@@ -188,11 +206,10 @@ exports.updateStatus = async (req, res, next) => {
       title: `Booking ${to}`,
       message: `${result.trackingNumber} is now "${to}"`,
       booking: result._id,
-    }).catch(() => {});
-    broadcastBooking(result);
-
+    }).catch((e) => console.error("Booking update notifications could not be saved:", e.message));
     res.json({ booking: result });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ message: e.message });
     next(e);
   }
 };

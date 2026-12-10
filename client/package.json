@@ -1,5 +1,5 @@
 {
-  "name": "hackathon-client",
+  "name": "sahulat-client",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,19 +9,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.12",
-    "@react-oauth/google": "^0.12.1",
     "axios": "^1.7.2",
-    "framer-motion": "^15.0.1",
-    "lucide-react": "^1.88.0",
-    "qrcode.react": "^4.2.0",
+    "lucide-react": "^1.89.0",
+    "qrcode.react": "^4.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-hook-form": "^7.93.0",
-    "react-router-dom": "^6.26.0",
-    "recharts": "^3.11.3",
-    "socket.io-client": "^4.8.4",
-    "zod": "^4.6.7"
+    "react-hook-form": "^7.52.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

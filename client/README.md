@@ -1,49 +1,55 @@
-# SAHULAT — Electric Citrus Frontend
+# Sahulat Client
 
-A complete React + Vite frontend for **Sahulat**, a Pakistani home, health, utility errands, and tutoring services marketplace built with the **Electric Citrus** design system and integrated directly with the Node/Express/MongoDB/Socket.IO backend.
+The Sahulat frontend is a React 18 application built with Vite, Tailwind CSS, React Router, Axios, React Hook Form, Lucide icons, and Recharts.
 
-## Design System — Electric Citrus
-- **Primary Acid Lime:** `#D5FF36`
-- **Deep Black:** `#171917`
-- **Graphite:** `#30352F`
-- **Off White:** `#F4F3EB`
-- **Pure White:** `#FFFFFF`
-- **Muted Grey:** `#9A9E96`
-- **Border:** `#DADDD3`
-- **Semantic:** Success `#3A9D66`, Warning `#E7A93B`, Danger `#D94C4C`
-- **Typography:** `Space Grotesk` (display/headings), `Inter` (body), `JetBrains Mono` (tracking IDs, receipts, tabular numbers).
+## Run locally
 
-## Tech Stack
-- React 18 + Vite 5
-- Tailwind CSS 3
-- React Router DOM 6
-- Axios (in-memory JWT access token + httpOnly refresh cookie rotation)
-- React Hook Form + Zod
-- Socket.IO Client (real-time notifications, booking status updates, incoming jobs, and admin alerts)
-- Recharts (analytics & customer activity)
-- Framer Motion (reduced-motion aware transitions)
-- Lucide React & `qrcode.react`
-
-## Setup & Run
-```bash
-cd client
-cp .env.example .env
+```powershell
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
-### Environment Variables (`client/.env`)
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-VITE_SOCKET_URL=http://localhost:5000
+Set `VITE_API_URL` to the Express API base URL (default: `http://localhost:5000/api`). The backend must allow the client origin in its CORS configuration. Seed the backend before using the demo login buttons.
+
+Build and preview the production client:
+
+```powershell
+npm run build
+npm run preview
 ```
 
-## Scripts
-- `npm run dev` — Start Vite dev server on `http://localhost:5173`
-- `npm run build` — Build optimized production bundle to `dist/`
-- `npm run preview` — Preview production build locally
+## Workspaces and routes
 
-## Documentation
-- [Frontend Route Documentation](./docs/ROUTES.md)
-- [API Integration Report](./docs/API_INTEGRATION_REPORT.md)
-- [Testing Report](./docs/TESTING_REPORT.md)
+| Area | Routes and capabilities |
+|---|---|
+| Public | Premium landing page, English/Urdu language control, saved dark/light theme, signup/login, and limited public booking tracking |
+| Customer | Dashboard, service search/filter/details, booking request and status history, wallet, paid-booking history and receipts, notifications, completed-booking reviews, read-only account details |
+| Provider | Dashboard, matching open jobs, assigned jobs and status updates, provider application, private document upload, verification status |
+| Admin | API-backed statistics and charts, booking search/filter/CSV export, provider review, service create/edit/deactivate, users, and booking-linked payment status |
+
+Protected routes are convenience only; the Express API remains responsible for authorization and ownership checks. The Axios client stores access tokens in memory, uses the httpOnly refresh cookie, and retries an eligible request once after refreshing.
+
+## REST integration
+
+`src/lib/api.js` is the centralized Axios client. Authentication and role-specific pages use the existing server routes; the client does not create simulated booking, provider, or revenue data. Admin revenue is labeled simulated because the backend reports simulated wallet/payment totals.
+
+Notifications and booking updates use ordinary REST requests. Notifications refresh periodically, and relevant pages can reload from REST; there are no WebSockets or real-time delivery claims.
+
+Booking payments send an `Idempotency-Key`. Failed requests reuse the same key for the same attempt, while a definitive server response allows a new attempt.
+
+## API gaps reflected in the UI
+
+The connected API does not provide password reset, customer account editing, provider availability editing, provider job rejection, or a separate payment-transaction listing endpoint. Those actions are not presented as working controls. Provider earnings/payouts are also not exposed. The admin payment view therefore shows payment status from linked bookings rather than an independent transaction ledger.
+
+The backend has no public provider-list endpoint; the landing page does not invent provider profiles or testimonials for signed-out visitors. Authenticated customers see verified profiles and available services returned by the API. Provider reviews can be opened from verified provider details.
+
+The language selector updates the document language/direction and localizes the navigation and primary landing copy; some account and workflow forms remain English. Theme and language choices are stored in `localStorage`. The landing page uses externally hosted Unsplash photography and Google Fonts.
+
+The Sahulat symbol and full wordmark supplied for this project are stored locally under `public/brand/` and used in the navbar, authentication pages, and favicon.
+
+## Deployment
+
+- Set `VITE_API_URL` to the deployed Express API before building; Vite embeds it at build time.
+- Configure the API CORS origin and refresh-cookie settings for the deployed client domain.
+- `vercel.json` supplies the SPA fallback for Vercel deployments.

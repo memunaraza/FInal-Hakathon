@@ -14,9 +14,9 @@ exports.signup = async (req, res, next) => {
       }
     }
 
-    const user = await User.create({ name, email, password, role });
+    const user = await User.create({ name, email: email.toLowerCase(), password, role });
     const accessToken = await issueTokens(user, res);
-    res.status(201).json({ user: publicUser(user), accessToken });
+    res.status(201).json({ user: await publicUser(user), accessToken });
   } catch (e) {
     next(e);
   }
@@ -25,33 +25,39 @@ exports.signup = async (req, res, next) => {
 exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email }).select("+password +refreshTokenHash");
+    const user = await User.findOne({ email: email.toLowerCase() }).select("+password +refreshTokenHash +walletBalance");
     // same message for wrong email or wrong password (no user enumeration)
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
     const accessToken = await issueTokens(user, res);
-    res.json({ user: publicUser(user), accessToken });
+    res.json({ user: await publicUser(user), accessToken });
   } catch (e) {
     next(e);
   }
 };
 
 // Refresh token rotation: every refresh gives a new refresh token; an old one stops working
-exports.refresh = async (req, res) => {
-  try {
-    const token = req.cookies.refreshToken;
-    if (!token) return res.status(401).json({ message: "No refresh token" });
+exports.refresh = async (req, res, next) => {
+  const token = req.cookies.refreshToken;
+  if (!token) return res.status(401).json({ message: "No refresh token" });
 
-    const payload = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-    const user = await User.findById(payload.id).select("+refreshTokenHash");
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+  } catch {
+    return res.status(401).json({ message: "Invalid or expired refresh token" });
+  }
+
+  try {
+    const user = await User.findById(payload.id).select("+refreshTokenHash +walletBalance");
     if (!user || user.refreshTokenHash !== sha256(token)) {
       return res.status(401).json({ message: "Invalid refresh token" });
     }
     const accessToken = await issueTokens(user, res);
-    res.json({ user: publicUser(user), accessToken });
-  } catch {
-    res.status(401).json({ message: "Invalid or expired refresh token" });
+    res.json({ user: await publicUser(user), accessToken });
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -59,10 +65,13 @@ exports.logout = async (req, res, next) => {
   try {
     const token = req.cookies.refreshToken;
     if (token) {
+      let payload;
       try {
-        const { id } = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-        await User.findByIdAndUpdate(id, { $unset: { refreshTokenHash: 1 } });
-      } catch {}
+        payload = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+      } catch (error) {
+        if (!["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(error.name)) throw error;
+      }
+      if (payload) await User.findByIdAndUpdate(payload.id, { $unset: { refreshTokenHash: 1 } });
     }
     res.clearCookie("refreshToken", cookieOpts);
     res.json({ message: "Logged out" });
@@ -71,4 +80,10 @@ exports.logout = async (req, res, next) => {
   }
 };
 
-exports.me = (req, res) => res.json({ user: publicUser(req.user) });
+exports.me = async (req, res, next) => {
+  try {
+    res.json({ user: await publicUser(req.user) });
+  } catch (error) {
+    next(error);
+  }
+};

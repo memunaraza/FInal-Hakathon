@@ -4,7 +4,6 @@ const Review = require("../models/Review");
 const { hasValidSignature, uploadPrivate, signedUrl, deleteDoc } = require("../utils/upload");
 const { paginate } = require("../utils/queryFeatures");
 const { notifyAdmins } = require("../services/notify");
-const { emitToRoom } = require("../sockets");
 
 // Turns a profile into API output.
 // Documents (CNIC, certificates) are only included for the owner or an admin, with signed URLs.
@@ -63,7 +62,6 @@ exports.apply = async (req, res, next) => {
       });
     }
 
-    emitToRoom("admins", "provider:application", { providerProfileId: profile._id });
     notifyAdmins({
       type: "provider_application",
       title: "New provider application",

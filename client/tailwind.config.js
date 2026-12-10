@@ -4,28 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        citrus: {
-          lime: "#D5FF36",
-          black: "#171917",
-          graphite: "#30352F",
-          offwhite: "#F4F3EB",
-          white: "#FFFFFF",
-          muted: "#9A9E96",
-          border: "#DADDD3",
-          success: "#3A9D66",
-          warning: "#E7A93B",
-          danger: "#D94C4C",
+        cream: "rgb(var(--color-bg) / <alpha-value>)",
+        paper: "rgb(var(--color-surface) / <alpha-value>)",
+        card: "rgb(var(--color-card) / <alpha-value>)",
+        ink: "rgb(var(--color-ink) / <alpha-value>)",
+        line: "rgb(var(--color-line) / <alpha-value>)",
+        sage: {
+          DEFAULT: "rgb(var(--color-accent) / <alpha-value>)",
+          dark: "rgb(var(--color-accent-strong) / <alpha-value>)",
+          light: "rgb(var(--color-accent-soft) / <alpha-value>)",
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', "sans-serif"],
-        sans: ['"Inter"', "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono"', "monospace"],
-      },
-      boxShadow: {
-        citrus: "4px 4px 0px 0px #171917",
-        "citrus-lime": "4px 4px 0px 0px #D5FF36",
-        "citrus-sm": "2px 2px 0px 0px #171917",
+        sans: ["Manrope", "system-ui", "sans-serif"],
+        serif: ['"Playfair Display"', "Georgia", "serif"],
+        urdu: ['"Noto Nastaliq Urdu"', "serif"],
       },
     },
   },

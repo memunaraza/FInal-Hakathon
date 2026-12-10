@@ -8,17 +8,16 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 8, select: false },
     role: { type: String, enum: ROLES, default: "customer", index: true },
-    // Simulated Sahulat Wallet, whole PKR. Only changed with atomic $inc (see paymentController)
-    walletBalance: { type: Number, default: 0, min: 0 },
+    // Kept only to migrate existing user balances into the Wallet collection.
+    walletBalance: { type: Number, default: 0, min: 0, select: false },
     refreshTokenHash: { type: String, select: false },
   },
   { timestamps: true }
 );
 
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 userSchema.methods.comparePassword = function (plain) {

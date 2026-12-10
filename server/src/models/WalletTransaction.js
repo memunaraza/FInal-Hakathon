@@ -4,8 +4,8 @@ const walletTransactionSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     type: { type: String, enum: ["topup", "payment", "refund"], required: true },
-    amount: { type: Number, required: true }, // always positive; "type" tells the direction
-    balanceAfter: { type: Number, required: true },
+    amount: { type: Number, required: true, min: 1 }, // always positive; "type" tells the direction
+    balanceAfter: { type: Number, required: true, min: 0 },
     booking: { type: mongoose.Schema.Types.ObjectId, ref: "Booking" },
     payment: { type: mongoose.Schema.Types.ObjectId, ref: "Payment" },
     note: { type: String, maxlength: 200 },
