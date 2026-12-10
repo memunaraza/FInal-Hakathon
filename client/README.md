@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Set `VITE_API_URL` to the Express API base URL (default: `http://localhost:5000/api`). The backend must allow the client origin in its CORS configuration. Seed the backend before using the demo login buttons.
+Set `VITE_API_URL` to the Express API base URL (local default: `http://localhost:5000/api`). The backend must allow the client origin in its CORS configuration. Seed the backend before using the demo login buttons.
 
 Build and preview the production client:
 
@@ -50,6 +50,10 @@ The Sahulat symbol and full wordmark supplied for this project are stored locall
 
 ## Deployment
 
-- Set `VITE_API_URL` to the deployed Express API before building; Vite embeds it at build time.
-- Configure the API CORS origin and refresh-cookie settings for the deployed client domain.
-- `vercel.json` supplies the SPA fallback for Vercel deployments.
+1. Deploy the Express API to a public Node.js host. A browser cannot reach a developer's `localhost`.
+2. The production build uses `https://sahulat-server.vercel.app/api` from `.env.production`. If deploying a different API, set `VITE_API_URL` in Vercel project settings to its public URL ending in `/api`. Do not use `localhost`; Vercel environment variables override `.env.production`.
+3. On the API host, set `CLIENT_URL` to the exact frontend origin, such as `https://frontend-sahulat.vercel.app`. Multiple allowed origins can be comma-separated, for example `https://frontend-sahulat.vercel.app,http://localhost:5173`.
+4. Set `NODE_ENV=production` on the API host so the refresh cookie uses `Secure` and `SameSite=None`. Keep `withCredentials` enabled; the API already enables credentialed CORS.
+5. Redeploy the Vercel frontend after changing `VITE_API_URL`; Vite embeds it at build time. Restart/redeploy the API after changing `CLIENT_URL`.
+
+`vercel.json` supplies the SPA fallback for Vercel deployments.
