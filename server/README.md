@@ -35,6 +35,8 @@ Copy [`.env.example`](./.env.example). Do not commit `.env` or use the sample va
 | `ADMIN_INVITE_CODE` | Required to create admin accounts |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Private provider-document uploads |
 
+For Vercel, add the required variables in the API project's Environment Variables for the Production environment, then redeploy. The API connects to MongoDB before handling API routes, and `GET /api/health` verifies database connectivity.
+
 ## Authentication and permissions
 
 Access tokens are sent as `Authorization: Bearer <token>`. Refresh tokens are rotated and sent in an httpOnly cookie. Browser clients must use credentials and an allowed `CLIENT_URL`.

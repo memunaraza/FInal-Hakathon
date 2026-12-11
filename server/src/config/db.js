@@ -1,24 +1,28 @@
-// const mongoose = require("mongoose");
+const mongoose = require("mongoose");
 
-// module.exports = async function connectDB() {
-//   await mongoose.connect(process.env.MONGO_URI, {
-//     // Do not keep the HTTP server startup hanging for the driver's default
-//     // 30 seconds when the database host or credentials are unreachable.
-//     serverSelectionTimeoutMS: 10_000,
-//   });
-//   console.log("MongoDB connected");
-// };
-
+let connectionPromise;
 
 module.exports = async function connectDB() {
-  try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 10000,
-    });
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
 
-    console.log("MongoDB connected:", mongoose.connection.host);
-  } catch (error) {
-    console.error("MongoDB connection failed:", error.message);
-    throw error;
+  if (!process.env.MONGO_URI) {
+    throw new Error("MONGO_URI is required to connect to MongoDB");
   }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose.connect(process.env.MONGO_URI, {
+      serverSelectionTimeoutMS: 10000,
+    })
+      .then(() => {
+        console.log("MongoDB connected:", mongoose.connection.host);
+        return mongoose.connection;
+      })
+      .catch((error) => {
+        connectionPromise = null;
+        console.error("MongoDB connection failed:", error.message);
+        throw error;
+      });
+  }
+
+  return connectionPromise;
 };
