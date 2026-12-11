@@ -4,15 +4,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
 import { Empty, VerifiedBadge } from "../components/ui";
-import { CATEGORY_LABEL, CATEGORIES, homeFor } from "../lib/constants";
+import { CATEGORY_IMAGE, CATEGORY_LABEL, CATEGORIES, homeFor } from "../lib/constants";
 import { money } from "../lib/format";
 import { useFetch } from "../lib/useFetch";
 
 const CATEGORY_CARDS = [
-  { key: "home", Icon: House, title: "Home services", text: "Repairs, cleaning and the everyday things that keep a home running.", image: "photo-1581578731548-c64695cc6952" },
-  { key: "health", Icon: HeartPulse, title: "Health services", text: "Arrange care and health visits with a little more peace of mind.", image: "photo-1576091160399-112ba8d25d1d" },
-  { key: "tutoring", Icon: BookOpen, title: "Tutoring", text: "Find support for learning, right where it works best for you.", image: "photo-1509062522246-3755977927d7" },
-  { key: "bills", Icon: WalletCards, title: "Bills & payments", text: "Keep essential payments in one simple service experience.", image: "photo-1554224155-6726b3ff858f" },
+  { key: "home", Icon: House, title: "Home services", text: "Repairs, cleaning and the everyday things that keep a home running.", image: CATEGORY_IMAGE.home },
+  { key: "health", Icon: HeartPulse, title: "Health services", text: "Arrange care and health visits with a little more peace of mind.", image: CATEGORY_IMAGE.health },
+  { key: "tutoring", Icon: BookOpen, title: "Tutoring", text: "Find support for learning, right where it works best for you.", image: CATEGORY_IMAGE.tutoring },
+  { key: "bills", Icon: WalletCards, title: "Bills & payments", text: "Keep essential payments in one simple service experience.", image: CATEGORY_IMAGE.bills },
 ];
 
 const STEPS = [
@@ -66,13 +66,13 @@ export default function Landing() {
 
   return (
     <div className="space-y-24 pb-10 sm:space-y-32">
-      <section className="grid min-h-[620px] overflow-hidden border border-line bg-card lg:grid-cols-[1fr_0.88fr]">
-        <div className="relative z-10 flex flex-col justify-center px-6 py-14 sm:px-12 lg:px-14">
+      <section className="grid min-h-[600px] overflow-hidden rounded-[26px] border border-line bg-card shadow-2xl lg:grid-cols-[1fr_0.88fr]">
+        <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-14 lg:py-16">
           <div className="mb-7 flex items-center gap-3">
             <span className="h-px w-9 bg-sage" />
             <p className="eyebrow">{t("heroTop")}</p>
           </div>
-          <h1 className="max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl xl:text-7xl">
+          <h1 className="max-w-3xl text-5xl font-semibold leading-[1.04] tracking-[-0.055em] sm:text-6xl xl:text-7xl">
             {t("heroFirst")}
             <span className="mt-1 block font-serif font-normal italic text-sage">{t("heroSecond")}</span>
           </h1>
@@ -80,7 +80,7 @@ export default function Landing() {
             {t("heroDescription")}
           </p>
 
-          <form onSubmit={startSearch} className="mt-8 flex max-w-2xl flex-col gap-2 border border-line bg-paper p-2 sm:flex-row">
+          <form onSubmit={startSearch} className="mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-line bg-paper p-2 shadow-lg sm:flex-row">
             <label className="sr-only" htmlFor="service-search">{t("searchPlaceholder")}</label>
             <input
               id="service-search"
@@ -106,7 +106,7 @@ export default function Landing() {
         </div>
 
         <div className="hero-image relative min-h-[340px] lg:min-h-full">
-          <div className="absolute inset-x-5 bottom-5 border border-white/20 bg-[#080D0D]/80 p-5 text-white backdrop-blur-md sm:inset-x-8 sm:bottom-8 sm:max-w-sm">
+          <div className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/20 bg-[#080D0D]/80 p-5 text-white backdrop-blur-md sm:inset-x-8 sm:bottom-8 sm:max-w-sm">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#A3F044]">Sahulat, thoughtfully connected</p>
             <p className="mt-2 text-lg font-medium leading-snug">The care you need, with the details you deserve.</p>
             <a href="#how-it-works" className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white/75 hover:text-white">
@@ -130,7 +130,7 @@ export default function Landing() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {CATEGORY_CARDS.map(({ key, Icon, title, text, image }) => (
-            <button key={key} type="button" onClick={() => openCategory(key)} className="group relative min-h-64 overflow-hidden border border-line text-left">
+            <button key={key} type="button" onClick={() => openCategory(key)} className="group relative min-h-64 overflow-hidden rounded-2xl border border-line text-left shadow-sm">
               <img
                 src={`https://images.unsplash.com/${image}?auto=format&fit=crop&w=800&q=80`}
                 alt=""
@@ -169,7 +169,7 @@ export default function Landing() {
                   key={service._id}
                   to={`/services/${service._id}?search=${encodeURIComponent(service.name)}`}
                   state={{ service }}
-                  className="card group flex min-h-48 flex-col justify-between transition hover:border-sage/50"
+                  className="card group flex min-h-48 flex-col justify-between transition hover:-translate-y-1 hover:border-sage/50"
                 >
                   <div>
                     <p className="eyebrow">{CATEGORY_LABEL[service.category]}</p>
@@ -212,7 +212,7 @@ export default function Landing() {
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {TRUST.map(([Icon, title, description]) => (
-            <article key={title} className="border border-line bg-card p-6">
+            <article key={title} className="rounded-2xl border border-line bg-card p-6 shadow-sm transition hover:-translate-y-1 hover:border-sage/40">
               <Icon size={20} className="text-sage" aria-hidden="true" />
               <h3 className="mt-5 font-semibold">{title}</h3>
               <p className="mt-2 text-sm leading-6 text-ink/60">{description}</p>
@@ -262,7 +262,7 @@ export default function Landing() {
         ) : null}
       </section>}
 
-      <section className="relative overflow-hidden border border-line bg-[#111A19] px-6 py-10 sm:px-10 sm:py-14">
+      <section className="relative overflow-hidden rounded-[24px] border border-line bg-[#111A19] px-6 py-10 shadow-xl sm:px-10 sm:py-14">
         <div className="pointer-events-none absolute -right-10 -top-20 h-72 w-72 rounded-full bg-[#A3F044]/10 blur-3xl" />
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>

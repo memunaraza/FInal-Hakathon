@@ -8,7 +8,7 @@ import { useFetch } from "../lib/useFetch";
 import { useAuth } from "../context/AuthContext";
 import { usePollingRefresh } from "../context/NotificationContext";
 import { useToast } from "../context/ToastContext";
-import { ErrorBox, Field, Loading, StatusBadge, Stepper, Timeline, VerifiedBadge } from "../components/ui";
+import { ErrorBox, Field, Loading, Modal, StatusBadge, Stepper, Timeline, VerifiedBadge } from "../components/ui";
 
 const newKey = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
@@ -52,6 +52,7 @@ export default function BookingDetail() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
+  const [cancelConfirmationOpen, setCancelConfirmationOpen] = useState(false);
   const payKey = useRef(null);
 
   usePollingRefresh(reload);
@@ -66,8 +67,7 @@ export default function BookingDetail() {
     .filter(([to, roles]) => roles.includes(user.role) && to !== "Accepted") // accepting happens on the Jobs page
     .map(([to]) => to);
 
-  const changeStatus = async (to) => {
-    if (to === "Cancelled" && !window.confirm("Cancel this booking? If you already paid, the money returns to your wallet.")) return;
+  const saveStatus = async (to) => {
     setBusy(true);
     try {
       await api.patch(`/bookings/${id}/status`, { status: to, note: note || undefined });
@@ -81,6 +81,14 @@ export default function BookingDetail() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const changeStatus = (to) => {
+    if (to === "Cancelled") {
+      setCancelConfirmationOpen(true);
+      return;
+    }
+    saveStatus(to);
   };
 
   // The same Idempotency-Key is reused for retries of one payment attempt (for example after a network error),
@@ -203,6 +211,26 @@ export default function BookingDetail() {
           <p className="mt-4 text-[11px] text-ink/40">History is permanent and cannot be edited.</p>
         </div>
       </div>
+
+      {cancelConfirmationOpen && (
+        <Modal title="Cancel this booking?" onClose={() => setCancelConfirmationOpen(false)}>
+          <p className="text-sm leading-6 text-ink/65">If you have already paid, the amount will be returned to your Sahulat Wallet.</p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" className="btn btn-light" disabled={busy} onClick={() => setCancelConfirmationOpen(false)}>Keep booking</button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={busy}
+              onClick={() => {
+                setCancelConfirmationOpen(false);
+                saveStatus("Cancelled");
+              }}
+            >
+              Cancel booking
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

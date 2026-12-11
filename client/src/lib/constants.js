@@ -24,4 +24,11 @@ export const STEPS = ["Requested", "Accepted", "On the way", "In Progress", "Com
 
 export const CATEGORY_LABEL = { home: "Home services", health: "Health", bills: "Bills", tutoring: "Tutoring" };
 
+export const CATEGORY_IMAGE = {
+  home: "photo-1581578731548-c64695cc6952",
+  health: "photo-1576091160399-112ba8d25d1d",
+  tutoring: "photo-1509062522246-3755977927d7",
+  bills: "photo-1554224155-6726b3ff858f",
+};
+
 export const homeFor = (role) => (role === "admin" ? "/admin" : role === "provider" ? "/provider/jobs" : "/services");

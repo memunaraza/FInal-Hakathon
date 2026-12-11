@@ -1,7 +1,7 @@
 import { useLocation, useParams, useSearchParams, Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, MapPin, WalletCards } from "lucide-react";
 import { useFetch } from "../lib/useFetch";
-import { CATEGORY_LABEL } from "../lib/constants";
+import { CATEGORY_IMAGE, CATEGORY_LABEL } from "../lib/constants";
 import { money } from "../lib/format";
 import { ErrorBox, Loading } from "../components/ui";
 
@@ -32,16 +32,20 @@ export default function ServiceDetails() {
   return (
     <div className="mx-auto max-w-5xl">
       <Link to="/services" className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-ink/55 hover:text-sage"><ArrowLeft size={14} /> All services</Link>
-      <div className="grid overflow-hidden border border-line bg-card lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="grid overflow-hidden rounded-[24px] border border-line bg-card shadow-xl lg:grid-cols-[1.05fr_0.95fr]">
         <div className="relative min-h-72 bg-paper lg:min-h-[480px]">
           {service.imageUrl ? (
             <img src={service.imageUrl} alt={service.name} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <div className="hero-image absolute inset-0" />
+            <div
+              aria-hidden="true"
+              className="hero-image absolute inset-0"
+              style={{ backgroundImage: `url("https://images.unsplash.com/${CATEGORY_IMAGE[service.category] || CATEGORY_IMAGE.home}?auto=format&fit=crop&w=1200&q=85")` }}
+            />
           )}
           <span className="absolute left-5 top-5 border border-white/20 bg-[#080D0D]/75 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white">{CATEGORY_LABEL[service.category]}</span>
         </div>
-        <div className="flex flex-col justify-center p-6 sm:p-10">
+        <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
           <p className="eyebrow">{service.subcategory || CATEGORY_LABEL[service.category]}</p>
           <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">{service.name}</h1>
           <p className="mt-4 text-sm leading-7 text-ink/65">{service.description || "Service details are provided by Sahulat."}</p>

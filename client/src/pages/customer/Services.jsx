@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import api, { getErrorMessage } from "../../lib/api";
-import { CATEGORIES, CATEGORY_LABEL } from "../../lib/constants";
+import { CATEGORIES, CATEGORY_IMAGE, CATEGORY_LABEL } from "../../lib/constants";
 import { money, toISO } from "../../lib/format";
 import { useFetch } from "../../lib/useFetch";
 import { useAuth } from "../../context/AuthContext";
@@ -156,13 +156,17 @@ export default function Services() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {data?.data.map((s) => (
-          <article key={s._id} className="group overflow-hidden border border-line bg-card">
+          <article key={s._id} className="group overflow-hidden rounded-2xl border border-line bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:border-sage/45 hover:shadow-xl">
             <Link to={`/services/${s._id}?search=${encodeURIComponent(s.name)}`} state={{ service: s }} className="block">
               <div className="relative h-48 overflow-hidden bg-paper">
                 {s.imageUrl ? (
                   <img src={s.imageUrl} alt={s.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                 ) : (
-                  <div className="hero-image h-full w-full transition duration-500 group-hover:scale-[1.03]" />
+                  <div
+                    aria-hidden="true"
+                    className="hero-image h-full w-full transition duration-500 group-hover:scale-[1.03]"
+                    style={{ backgroundImage: `url("https://images.unsplash.com/${CATEGORY_IMAGE[s.category] || CATEGORY_IMAGE.home}?auto=format&fit=crop&w=800&q=80")` }}
+                  />
                 )}
                 <span className="absolute bottom-3 left-3 bg-[#080D0D]/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">{CATEGORY_LABEL[s.category]}</span>
               </div>

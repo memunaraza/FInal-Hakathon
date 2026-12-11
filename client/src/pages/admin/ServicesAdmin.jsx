@@ -108,21 +108,33 @@ export default function ServicesAdmin() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
+  const [deactivating, setDeactivating] = useState(null);
   const { data, loading, error, reload } = useFetch("/services", { search: search || undefined, page, limit: 10 });
 
   const changeActivation = async (service) => {
+    if (service.active) {
+      setDeactivating(service);
+      return;
+    }
     try {
-      if (service.active) {
-        if (!window.confirm(`Deactivate "${service.name}"? It will no longer be bookable.`)) return;
-        await api.delete(`/services/${service._id}`);
-        toast.success("Service deactivated");
-      } else {
-        await api.patch(`/services/${service._id}`, { active: true, available: true });
-        toast.success("Service reactivated");
-      }
+      await api.patch(`/services/${service._id}`, { active: true, available: true });
+      toast.success("Service reactivated");
       reload();
     } catch (requestError) {
       toast.error(getErrorMessage(requestError));
+    }
+  };
+
+  const deactivateService = async () => {
+    if (!deactivating) return;
+    try {
+      await api.delete(`/services/${deactivating._id}`);
+      toast.success("Service deactivated");
+      setDeactivating(null);
+      reload();
+    } catch (requestError) {
+      toast.error(getErrorMessage(requestError));
+      setDeactivating(null);
     }
   };
 
@@ -183,6 +195,17 @@ export default function ServicesAdmin() {
             onCancel={() => setEditing(null)}
             onDone={() => { setEditing(null); reload(); }}
           />
+        </Modal>
+      )}
+      {deactivating && (
+        <Modal title="Deactivate this service?" onClose={() => setDeactivating(null)}>
+          <p className="text-sm leading-6 text-ink/65">
+            “{deactivating.name}” will no longer be available for new bookings.
+          </p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" className="btn btn-light" onClick={() => setDeactivating(null)}>Keep active</button>
+            <button type="button" className="btn btn-danger" onClick={deactivateService}>Deactivate service</button>
+          </div>
         </Modal>
       )}
     </div>

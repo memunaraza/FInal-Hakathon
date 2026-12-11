@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { ChevronDown, Languages, LogOut, Moon, Sun, UserRound } from "lucide-react";
+import { ChevronDown, Languages, LogOut, Menu, Moon, Sun, UserRound, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
 import { useToast } from "../context/ToastContext";
@@ -12,6 +12,7 @@ export default function Navbar() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const accountMenuRef = useRef(null);
   const { user, logout } = useAuth();
   const { theme, toggleTheme, toggleLanguage, language, t } = usePreferences();
@@ -43,7 +44,7 @@ export default function Navbar() {
   };
 
   const linkClass = ({ isActive }) =>
-    `whitespace-nowrap px-2 py-1 text-xs font-semibold transition ${isActive ? "text-ink" : "text-ink/60 hover:text-ink"}`;
+    `inline-flex whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition ${isActive ? "bg-card text-ink" : "text-ink/60 hover:bg-card hover:text-ink"}`;
 
   return (
     <header className="sticky top-0 z-30 border-b border-line surface-glass print:hidden">
@@ -65,6 +66,18 @@ export default function Navbar() {
         )}
 
         <div className="flex items-center gap-2">
+          {!user && (
+            <button
+              type="button"
+              className="icon-button md:hidden"
+              onClick={() => setMobileNavOpen((open) => !open)}
+              aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-navigation"
+            >
+              {mobileNavOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
+            </button>
+          )}
           <button
             type="button"
             className="icon-button"
@@ -102,7 +115,7 @@ export default function Navbar() {
                   <ChevronDown size={12} aria-hidden="true" />
                 </button>
                 {accountMenuOpen && (
-                  <div id="account-menu" className="absolute right-0 z-40 mt-2 w-56 border border-line bg-paper p-2 shadow-xl">
+                  <div id="account-menu" className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-line bg-paper p-2 shadow-xl">
                     <div className="border-b border-line px-3 py-2">
                       <p className="truncate text-sm font-semibold">{user.name}</p>
                       <p className="truncate text-xs text-ink/50">{user.email}</p>
@@ -131,6 +144,15 @@ export default function Navbar() {
           )}
         </div>
       </div>
+      {!user && mobileNavOpen && (
+        <nav id="mobile-navigation" className="border-t border-line bg-paper px-4 py-3 md:hidden" aria-label="Mobile navigation">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-1">
+            <NavLink to="/" end onClick={() => setMobileNavOpen(false)} className={linkClass}>{t("home")}</NavLink>
+            <a href="/#services" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-2 py-2 text-xs font-semibold text-ink/60 hover:bg-card hover:text-ink">{t("services")}</a>
+            <NavLink to="/track" onClick={() => setMobileNavOpen(false)} className={linkClass}>{t("track")}</NavLink>
+          </div>
+        </nav>
+      )}
       {logoutConfirmationOpen && (
         <Modal title="Log out?" onClose={() => setLogoutConfirmationOpen(false)}>
           <p className="text-sm text-ink/70">Are you sure you want to log out of your Sahulat account?</p>

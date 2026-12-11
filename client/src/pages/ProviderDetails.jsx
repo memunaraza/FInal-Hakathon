@@ -42,7 +42,7 @@ export default function ProviderDetails() {
   return (
     <div className="mx-auto max-w-4xl">
       <Link to="/" className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-ink/55 hover:text-sage"><ArrowLeft size={14} /> Back</Link>
-      <section className="border border-line bg-card p-6 sm:p-9">
+      <section className="rounded-[24px] border border-line bg-card p-6 shadow-lg sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="eyebrow mb-2">Sahulat provider profile</p>
@@ -72,7 +72,7 @@ export default function ProviderDetails() {
         {reviews?.data?.length ? (
           <div className="space-y-3">
             {reviews.data.map((review) => (
-              <article key={review._id} className="border border-line bg-card p-5">
+              <article key={review._id} className="rounded-2xl border border-line bg-card p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-1 text-sm font-bold"><Star size={14} className="fill-current text-sage" /> {review.rating} / 5</span>
                   <time className="text-xs text-ink/45">{fmtDate(review.createdAt)}</time>

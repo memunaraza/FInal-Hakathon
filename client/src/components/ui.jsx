@@ -20,13 +20,25 @@ export function VerifiedBadge() {
   );
 }
 
-export const Loading = ({ text = "Loading..." }) => <p className="py-10 text-center text-sm text-ink/50">{text}</p>;
+export const Loading = ({ text = "Loading..." }) => (
+  <div role="status" aria-label={text} className="mx-auto my-3 max-w-md rounded-2xl border border-line bg-card/70 p-4">
+    <span className="sr-only">{text}</span>
+    <div aria-hidden="true" className="space-y-3">
+      <div className="skeleton h-3 w-1/3 rounded-full" />
+      <div className="skeleton h-3 w-4/5 rounded-full" />
+      <div className="skeleton h-3 w-3/5 rounded-full" />
+    </div>
+  </div>
+);
 
 export const ErrorBox = ({ message }) =>
   message ? <p role="alert" className="rounded-xl border border-red-300/40 bg-red-50 px-4 py-3 text-sm text-red-700">{message}</p> : null;
 
 export const Empty = ({ text }) => (
-  <div className="rounded-2xl border border-dashed border-line py-12 text-center text-sm text-ink/50">{text}</div>
+  <div className="rounded-2xl border border-dashed border-line bg-card/40 px-5 py-12 text-center text-sm text-ink/55">
+    <span aria-hidden="true" className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper text-lg text-sage-dark">—</span>
+    {text}
+  </div>
 );
 
 export function Field({ label, error, children }) {
@@ -44,7 +56,7 @@ export function PageHeader({ eyebrow, title, italic, children }) {
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
         {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-        <h1 className="text-3xl font-semibold">
+        <h1 className="text-3xl font-semibold tracking-tight">
           {title} {italic && <span className="font-serif font-normal italic text-sage-dark">{italic}</span>}
         </h1>
       </div>
@@ -71,9 +83,9 @@ export function Pagination({ pagination, onChange }) {
 export function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-line bg-paper p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="modal-heading" className="w-full max-w-md rounded-2xl border border-line bg-paper p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 id="modal-heading" className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="text-xl leading-none text-ink/40 hover:text-ink" aria-label="Close">×</button>
         </div>
         {children}

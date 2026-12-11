@@ -85,10 +85,12 @@ export default function Layout() {
           </main>
         </div>
       )}
-      <footer className="border-t border-line px-4 py-6 text-center text-xs text-ink/45 print:hidden">
-        <span className="font-semibold tracking-widest">SAHULAT</span>
+      <footer className="mt-10 border-t border-line px-4 py-7 text-center text-xs text-ink/45 print:hidden">
+        <span className="font-extrabold tracking-[0.18em]">SAHULAT</span>
         <span className="mx-2 text-sage">·</span>
         Everyday help, thoughtfully connected.
+        <span className="mx-2 hidden text-ink/25 sm:inline">|</span>
+        <span className="hidden sm:inline">Made for everyday life in Pakistan.</span>
       </footer>
     </div>
   );
