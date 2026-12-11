@@ -29,8 +29,6 @@ const allowedOrigins = new Set([
     .filter(Boolean)
 ]);
 
-console.log("Allowed CORS Origins:", [...allowedOrigins]);
-
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.has(origin)) {
